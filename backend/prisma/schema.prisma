@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no native enum support in Prisma, so roles/categories/status/
+// priority are plain strings, validated against fixed sets in the route
+// handlers (see src/routes/*.js). Valid values:
+//   Role:              RESIDENT | ADMIN
+//   ComplaintCategory: PLUMBING | ELECTRICAL | CLEANING | SECURITY | PARKING | LIFT | NOISE | OTHER
+//   ComplaintStatus:   OPEN | IN_PROGRESS | RESOLVED
+//   ComplaintPriority: LOW | MEDIUM | HIGH
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("RESIDENT")
+  flatNumber   String?
+  createdAt    DateTime @default(now())
+
+  complaints      Complaint[]        @relation("ResidentComplaints")
+  statusChanges   ComplaintStatusHistory[] @relation("ActorHistory")
+  notices         Notice[]           @relation("AuthorNotices")
+}
+
+model Complaint {
+  id          Int       @id @default(autoincrement())
+  category    String
+  description String
+  photoUrl    String?
+  status      String    @default("OPEN")
+  priority    String    @default("MEDIUM")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  resolvedAt  DateTime?
+
+  resident   User @relation("ResidentComplaints", fields: [residentId], references: [id])
+  residentId Int
+
+  history ComplaintStatusHistory[]
+
+  @@index([status])
+  @@index([category])
+  @@index([residentId])
+}
+
+model ComplaintStatusHistory {
+  id        Int      @id @default(autoincrement())
+  status    String
+  note      String?
+  timestamp DateTime @default(now())
+
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  complaintId Int
+
+  actor   User @relation("ActorHistory", fields: [actorId], references: [id])
+  actorId Int
+}
+
+model Notice {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  important Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  author   User @relation("AuthorNotices", fields: [authorId], references: [id])
+  authorId Int
+}
+
+// Singleton row (id always 1) holding admin-configurable settings.
+model Config {
+  id                   Int @id @default(1)
+  overdueThresholdDays Int @default(5)
+}
