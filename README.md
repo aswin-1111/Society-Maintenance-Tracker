@@ -5,6 +5,12 @@ residents raise complaints with photos and track their status history, admins
 triage by priority and status with overdue detection, and everyone stays
 informed via a notice board and email notifications.
 
+## Screenshots
+
+| Login | My Complaints | Notice Board |
+|---|---|---|
+| ![Login screen](frontend/public/login.png) | ![Resident complaint list with status and priority badges](frontend/public/complaints.png) | ![Notice board with pinned important notices](frontend/public/notice-board.png) |
+
 ## Stack
 
 | Layer    | Choice |
